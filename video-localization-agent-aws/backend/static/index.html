@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Vigenair-AWS</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 760px; margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+  h1 { font-size: 1.4rem; }
+  section { margin-bottom: 2rem; padding: 1rem; border: 1px solid #ddd; border-radius: 8px; }
+  label { display: block; margin: 0.5rem 0 0.2rem; font-weight: 600; }
+  input, select, textarea { width: 100%; padding: 0.4rem; box-sizing: border-box; }
+  button { margin-top: 0.8rem; padding: 0.5rem 1rem; cursor: pointer; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  pre { background: #f5f5f5; padding: 0.8rem; border-radius: 6px; overflow-x: auto; white-space: pre-wrap; }
+  .scene { border-left: 3px solid #3366cc; padding-left: 0.6rem; margin: 0.4rem 0; }
+  .status { font-size: 0.9rem; color: #555; }
+  video { width: 100%; margin-top: 0.8rem; }
+</style>
+</head>
+<body>
+<h1>Vigenair-AWS - Recrafting Video Ads with AWS Generative AI</h1>
+
+<section id="upload-section">
+  <h2>1. Upload video</h2>
+  <input type="file" id="video-file" accept="video/*" />
+  <button id="upload-btn">Upload &amp; analyse</button>
+  <p class="status" id="upload-status"></p>
+</section>
+
+<section id="scenes-section" style="display:none;">
+  <h2>2. Detected scenes</h2>
+  <pre id="scenes-output"></pre>
+</section>
+
+<section id="variant-section" style="display:none;">
+  <h2>3. Generate a variant</h2>
+  <label>Target duration</label>
+  <select id="target-duration">
+    <option value="6">6 seconds</option>
+    <option value="15" selected>15 seconds</option>
+  </select>
+  <label>Aspect ratio</label>
+  <select id="aspect-ratio">
+    <option value="16:9">16:9</option>
+    <option value="9:16" selected>9:16</option>
+    <option value="1:1">1:1</option>
+    <option value="4:5">4:5</option>
+  </select>
+  <label>Creative prompt</label>
+  <textarea id="creative-prompt" rows="2" placeholder="e.g. focus on the emotional payoff"></textarea>
+  <button id="generate-btn">Generate variant</button>
+  <p class="status" id="variant-status"></p>
+  <div id="variant-output" style="display:none;">
+    <h3>Selected scenes</h3>
+    <div id="selected-scenes"></div>
+    <p><strong>Rationale:</strong> <span id="creative-rationale"></span></p>
+
+    <h3>Localized ad copy</h3>
+    <label>Target language</label>
+    <input type="text" id="text-asset-language" placeholder="e.g. Spanish, Hindi, French" value="Spanish" />
+    <button id="text-asset-btn">Generate localized text assets</button>
+    <p class="status" id="text-asset-status"></p>
+    <div id="text-asset-output"></div>
+
+    <h3>Render settings</h3>
+    <label>Reformat mode</label>
+    <select id="fit-mode">
+      <option value="crop">Crop to fill (may cut off edges/text)</option>
+      <option value="blur_pad" selected>Preserve full frame (blurred padding)</option>
+    </select>
+    <label><input type="checkbox" id="localize-video" /> Localize on-screen text in the video itself (claim text + slide scenes translated and composited into the footage - uses the language above)</label>
+    <button id="render-btn">Render this variant</button>
+  </div>
+</section>
+
+<section id="render-section" style="display:none;">
+  <h2>4. Rendered output</h2>
+  <p class="status" id="render-status"></p>
+  <video id="render-video" controls></video>
+  <p><a id="download-link" href="#" target="_blank">Download</a></p>
+</section>
+
+<script>
+let videoId = null;
+let lastVariant = null;
+let lastTextAssets = null;
+
+const el = (id) => document.getElementById(id);
+
+el("upload-btn").addEventListener("click", async () => {
+  const fileInput = el("video-file");
+  if (!fileInput.files.length) { alert("Choose a video file first."); return; }
+
+  el("upload-status").textContent = "Uploading and extracting scenes (this can take a minute)...";
+  el("upload-btn").disabled = true;
+
+  const formData = new FormData();
+  formData.append("file", fileInput.files[0]);
+
+  try {
+    const res = await fetch("api/videos", { method: "POST", body: formData });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    videoId = data.video_id;
+    el("upload-status").textContent = `Done. ${data.frames.length} scenes, ${data.transcript.length} transcript entries.`;
+    el("scenes-output").textContent = JSON.stringify({ frames: data.frames, transcript: data.transcript }, null, 2);
+    el("scenes-section").style.display = "block";
+    el("variant-section").style.display = "block";
+  } catch (err) {
+    el("upload-status").textContent = `Error: ${err.message}`;
+  } finally {
+    el("upload-btn").disabled = false;
+  }
+});
+
+el("generate-btn").addEventListener("click", async () => {
+  if (!videoId) return;
+  el("variant-status").textContent = "Asking the Video Analysis Agent...";
+  el("generate-btn").disabled = true;
+  el("variant-output").style.display = "none";
+
+  const body = {
+    target_duration: parseInt(el("target-duration").value, 10),
+    aspect_ratio: el("aspect-ratio").value,
+    creative_prompt: el("creative-prompt").value,
+  };
+
+  try {
+    const res = await fetch(`api/videos/${videoId}/variants`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    lastVariant = data;
+    lastTextAssets = null;
+    el("variant-status").textContent = `${data.video_summary}`;
+    el("selected-scenes").innerHTML = data.selected_scenes.map(s =>
+      `<div class="scene"><strong>${s.start_time}s - ${s.end_time}s</strong> (${s.purpose}): ${s.reason}</div>`
+    ).join("");
+    el("creative-rationale").textContent = data.creative_rationale;
+    el("variant-output").style.display = "block";
+  } catch (err) {
+    el("variant-status").textContent = `Error: ${err.message}`;
+  } finally {
+    el("generate-btn").disabled = false;
+  }
+});
+
+el("render-btn").addEventListener("click", async () => {
+  if (!videoId || !lastVariant) return;
+  el("render-section").style.display = "block";
+  el("render-status").textContent = "Rendering final video...";
+  el("render-btn").disabled = true;
+
+  const body = {
+    selected_scenes: lastVariant.selected_scenes,
+    aspect_ratio: lastVariant.aspect_ratio,
+    fit_mode: el("fit-mode").value,
+  };
+
+  if (el("localize-video").checked) {
+    const language = el("text-asset-language").value || "English";
+    if (!language) {
+      el("render-status").textContent = "Enter a target language above first.";
+      el("render-btn").disabled = false;
+      return;
+    }
+    body.localize_language = language;
+    el("render-status").textContent = "Rendering final video (localizing on-screen text - this takes longer)...";
+  }
+
+  try {
+    const res = await fetch(`api/videos/${videoId}/render`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const { render_id } = await res.json();
+
+    // Rendering runs in the background - CloudFront's own gateway timeout
+    // would otherwise cut off a request held open that long (seconds to a
+    // couple minutes with localization) - so poll for the result instead.
+    let result;
+    while (true) {
+      await new Promise((r) => setTimeout(r, 3000));
+      const pollRes = await fetch(`api/videos/${videoId}/renders/${render_id}`);
+      if (!pollRes.ok) throw new Error(await pollRes.text());
+      result = await pollRes.json();
+      if (result.status === "done" || result.status === "error") break;
+      el("render-status").textContent = "Still rendering...";
+    }
+
+    if (result.status === "error") throw new Error(result.error);
+    el("render-status").textContent = "Done.";
+    el("render-video").src = result.download_url;
+    el("download-link").href = result.download_url;
+  } catch (err) {
+    el("render-status").textContent = `Error: ${err.message}`;
+  } finally {
+    el("render-btn").disabled = false;
+  }
+});
+
+el("text-asset-btn").addEventListener("click", async () => {
+  if (!videoId || !lastVariant) return;
+  el("text-asset-status").textContent = "Generating localized ad copy...";
+  el("text-asset-btn").disabled = true;
+  el("text-asset-output").innerHTML = "";
+
+  const body = {
+    video_summary: lastVariant.video_summary,
+    selected_scenes: lastVariant.selected_scenes,
+    language: el("text-asset-language").value || "English",
+  };
+
+  try {
+    const res = await fetch(`api/videos/${videoId}/text-assets`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const data = await res.json();
+    lastTextAssets = data;
+    el("text-asset-status").textContent = `${data.text_assets.length} options in ${data.language}:`;
+    let html = data.text_assets.map(a =>
+      `<div class="scene"><strong>${a.headline}</strong><br>${a.description}</div>`
+    ).join("");
+    if (data.locale_asset) {
+      html += `<div style="margin-top:0.8rem;">
+        <p class="status">Matched brand asset: ${data.locale_asset.country} locale, font "${data.locale_asset.font}"</p>
+        <img src="${data.locale_asset.image_asset}" style="max-width:240px; border-radius:6px;" />
+      </div>`;
+    }
+    el("text-asset-output").innerHTML = html;
+  } catch (err) {
+    el("text-asset-status").textContent = `Error: ${err.message}`;
+  } finally {
+    el("text-asset-btn").disabled = false;
+  }
+});
+</script>
+</body>
+</html>

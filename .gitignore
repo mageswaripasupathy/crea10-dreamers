@@ -1,0 +1,39 @@
+# Dependencies / build artifacts
+node_modules/
+dist/
+build/
+*.egg-info/
+__pycache__/
+*.pyc
+
+# Python virtual envs
+.venv/
+venv/
+
+# CDK
+cdk.out/
+
+# AgentCore CLI local state (contains live AWS account ID, ARNs, IAM role names)
+**/agentcore/.cli/
+**/agentcore/.cache/
+**/agentcore/aws-targets.json
+**/agentcore/.env.local
+**/agentcore/.llm-context/
+
+# Secrets / env files
+.env
+.env.*
+*.pem
+*.key
+
+# Large reference/backup material not needed in the repo
+vigenair-aws-export.zip
+vigenair-source/
+
+# Vendored platform binaries (fetch/install separately, not project source)
+video-localization-agent-aws/backend/bin/ffmpeg
+video-localization-agent-aws/backend/bin/ffprobe
+
+# OS / editor noise
+.DS_Store
+*.log

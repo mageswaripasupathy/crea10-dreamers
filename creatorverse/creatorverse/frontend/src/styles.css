@@ -1,0 +1,25 @@
+body { font-family: system-ui, sans-serif; margin: 0; background: #fafafa; color: #1a1a1a; }
+.app { max-width: 1100px; margin: 0 auto; padding: 1rem; }
+header h1 { margin: 0.5rem 0 0; }
+header p { margin: 0.25rem 0 1rem; color: #666; }
+nav { display: flex; gap: 0.5rem; border-bottom: 1px solid #ddd; padding-bottom: 0.5rem; }
+nav button, button { padding: 0.45rem 0.9rem; border: 1px solid #bbb; background: #fff; border-radius: 6px; cursor: pointer; }
+nav button.active { background: #1a1a1a; color: #fff; }
+button:disabled { opacity: 0.5; cursor: default; }
+main { margin-top: 1rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid #eee; vertical-align: top; }
+.form { display: grid; gap: 0.6rem; max-width: 640px; }
+.form label, label { display: grid; gap: 0.25rem; }
+.form label.inline { display: flex; align-items: center; gap: 0.5rem; }
+input, textarea, select { font: inherit; padding: 0.4rem; border: 1px solid #bbb; border-radius: 4px; }
+.asset { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 0.75rem; }
+.asset h3 { margin: 0 0 0.4rem; font-size: 1rem; }
+.actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.issues { color: #a40000; }
+.ok { color: #0a6b2a; }
+.error { color: #a40000; }
+.message { background: #fff8d6; padding: 0.5rem; border-radius: 4px; }
+.muted { color: #777; font-size: 0.9rem; }
+.note { color: #777; font-size: 0.9rem; }
+.market { margin-bottom: 1rem; }

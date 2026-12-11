@@ -1,0 +1,73 @@
+{
+  "brand": "Solvane (fictional)",
+  "version": "1.0",
+  "color": {
+    "linen": {
+      "value": "#FBF7F2",
+      "role": "Base background, end card"
+    },
+    "sand": {
+      "value": "#E9D9C4",
+      "role": "Secondary surface, dividers"
+    },
+    "stone": {
+      "value": "#C9B49A",
+      "role": "Accent surface, packaging stone"
+    },
+    "aqua": {
+      "value": "#A9D8D3",
+      "role": "Highlight, glass, water"
+    },
+    "dew": {
+      "value": "#3E8C87",
+      "role": "Claims, links, accents"
+    },
+    "tide": {
+      "value": "#1F3A3D",
+      "role": "Primary text, logo, CTA"
+    }
+  },
+  "font": {
+    "display_latin": "Bodoni Moda",
+    "body_latin": "Avenir Next, Helvetica Neue, sans-serif",
+    "arabic": "Noto Kufi Arabic",
+    "devanagari": "Noto Sans Devanagari",
+    "japanese_display": "Noto Serif JP",
+    "japanese_body": "Noto Sans JP"
+  },
+  "radius": {
+    "chip": "999px",
+    "cta": "999px"
+  },
+  "format": {
+    "1x1": [
+      1080,
+      1080
+    ],
+    "4x5": [
+      1080,
+      1350
+    ],
+    "9x16": [
+      1080,
+      1920
+    ]
+  },
+  "margin_px": {
+    "1x1": 64,
+    "4x5": 80,
+    "9x16": {
+      "side": 88,
+      "top": 250,
+      "bottom": 270
+    }
+  },
+  "motion": {
+    "ease_in": "power2.out",
+    "ease_out": "power2.in",
+    "enter_s": 0.6,
+    "stagger_s": 0.08,
+    "end_card_s": 1.5,
+    "qualifier_min_s": 2.0
+  }
+}

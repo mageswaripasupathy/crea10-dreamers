@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+pandas
+openpyxl
+pydantic
+python-multipart
+pypdf
+boto3
+strands-agents
