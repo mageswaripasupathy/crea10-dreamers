@@ -1,5 +1,5 @@
 
-# Creator Intelligence Platform
+# Crea-10 Creator Intelligence Platform
 
 An AI-powered platform for campaign-specific creator discovery, evaluation, and shortlisting.
 
@@ -21,3 +21,5 @@ An AI-powered platform for campaign-specific creator discovery, evaluation, and 
 `Campaign Brief → AI Requirement Extraction → Eligibility Filtering → Creator Ranking → Shortlist`
 
 **Outcome:** Data-driven creator recommendations with transparent eligibility checks and human approval.
+
+**Developed by Dreamers - Chennai Team**
